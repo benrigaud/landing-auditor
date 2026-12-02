@@ -2,12 +2,18 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CONTEXT_USAGE, parseContext } from './lib.mjs';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 const args = process.argv.slice(2);
 const address = args.find((a) => !a.startsWith('--'));
 const headed = args.includes('--headed');
 const dryRun = args.includes('--dry-run'); // capture and prepare only, no API call
+const skipCro = args.includes('--skip-cro'); // leave out the conversion ideas
+
+// Optional business context for the conversion ideas
+const { context, errors } = parseContext(args, ['headed', 'dry-run', 'skip-cro']);
+const contextArgs = Object.entries(context).map(([key, value]) => `--${key}=${value}`);
 
 function fail(message) {
   console.error(`Error: ${message}`);
@@ -18,8 +24,10 @@ let url;
 try {
   url = new URL(address);
 } catch {
-  fail('Usage: node audit.mjs https://example.com [--headed] [--dry-run]');
+  fail('Usage: node audit.mjs https://example.com [--headed] [--dry-run] [--skip-cro] '
+    + `[${CONTEXT_USAGE}]`);
 }
+if (errors.length) fail(errors.join('. '));
 if (!['http:', 'https:'].includes(url.protocol)) fail('The address must start with http or https.');
 
 // Check the API key first, so a missing key doesn't waste a capture
@@ -53,19 +61,22 @@ function run(step, script, scriptArgs = []) {
   }
 }
 
-run('1/3 Capture', 'capture.mjs', [url.href, ...(headed ? ['--headed'] : [])]);
+const steps = skipCro ? 3 : 4;
+run(`1/${steps} Capture`, 'capture.mjs', [url.href, ...(headed ? ['--headed'] : [])]);
 
 const missing = ['desktop', 'mobile']
   .filter((view) => !existsSync(join(runFolder, 'output', `${view}.json`)));
 if (missing.length) fail(`The page could not be captured on ${missing.join(' and ')}.`);
 
-run('2/3 Review', 'review.mjs', dryRun ? ['--dry-run'] : []);
+run(`2/${steps} Review`, 'review.mjs', dryRun ? ['--dry-run'] : []);
 if (dryRun) {
   console.log(`\nDry run finished. Captures are in ${relative(root, runFolder)}`);
   process.exit(0);
 }
 
-run('3/3 Report', 'report.mjs');
+let next = 3;
+if (!skipCro) run(`${next++}/${steps} Conversion ideas`, 'cro.mjs', contextArgs);
+run(`${next}/${steps} Report`, 'report.mjs');
 
 const report = join(runFolder, 'output', 'report.html');
 console.log(`\nDone: ${relative(root, report)}`);

@@ -2,7 +2,7 @@
 
 > **Work in progress:** this is an early prototype. Features, output and setup may change.
 
-A command-line tool that captures a landing page, reviews it with AI against a 10-point checklist and builds an HTML report.
+A command-line tool that captures a landing page, reviews it with AI against a 10-point checklist, suggests conversion experiments and builds an HTML report.
 
 ## Requirements
 
@@ -31,12 +31,36 @@ Set a spending limit in the Claude Console. Never commit `.env`.
 node audit.mjs https://example.com
 ```
 
-This captures the page, reviews it and builds the report. On macOS, the report opens automatically.
+This captures the page, reviews it, suggests conversion ideas and builds the report. On macOS, the report opens automatically.
 
 | Option | Description |
 | --- | --- |
 | `--headed` | Show the browser during capture, which can help maps render |
 | `--dry-run` | Capture and prepare the input without calling the API |
+| `--skip-cro` | Leave out the conversion ideas, which skips the second API call |
+
+### Context for conversion ideas
+
+All optional. The more you provide, the more specific the ideas:
+
+```bash
+node audit.mjs https://example.com \
+  --goal="Get contact requests" \
+  --audience="Hotel owners in Santo Domingo" \
+  --source="Google Ads" \
+  --visitors=3000 \
+  --conversion=2.5
+```
+
+| Option | Description |
+| --- | --- |
+| `--goal` | What a visitor should do, such as a lead, sale or booking. Inferred from the page if missing |
+| `--audience` | Who the page is for |
+| `--source` | Where visitors come from, so the headline can be checked against it |
+| `--visitors` | Monthly visitors to the page, used to estimate how long an A/B test would take |
+| `--conversion` | Current conversion rate in percent, such as `2.5` |
+
+Use `=` with no spaces around it, and quotes around values with spaces.
 
 ## Output
 
@@ -50,6 +74,7 @@ reports/<site-and-path>/<date_time>/output/
 | --- | --- |
 | `report.html` | Shareable single-file report |
 | `findings.json` | Review results |
+| `cro.json` | Conversion ideas with scores and test notes |
 | `desktop.json`, `mobile.json` | Page content and element positions |
 | `*-fold.png` | First screen |
 | `*-full.png` | Full page |
@@ -60,6 +85,7 @@ reports/<site-and-path>/<date_time>/output/
 - Summary and issue counts
 - Issues filtered by high, medium or low severity
 - Cropped screenshots that highlight the related element, when available
+- Conversion ideas ranked by priority, each with a hypothesis, change to test, metric and impact, confidence and effort scores
 - Manual tests and passed checks
 
 ## Checklist
@@ -82,14 +108,15 @@ The scripts read and write `output/` in the current folder.
 ```bash
 node capture.mjs https://example.com
 node review.mjs
+node cro.mjs --goal="Get contact requests"
 node report.mjs
 ```
 
-Run the review again after every new capture. These runs overwrite earlier files.
+Run the review and conversion ideas again after every new capture. These runs overwrite earlier files.
 
 ## Privacy
 
-The review sends screenshots, page text and links to the Claude API. Only audit pages you're allowed to share.
+The review and the conversion ideas send screenshots, page text and links to the Claude API. Only audit pages you're allowed to share.
 
 ## Limitations
 
@@ -99,6 +126,7 @@ The review sends screenshots, page text and links to the Claude API. Only audit 
 - Some lazy content, videos, maps or carousel slides may not appear.
 - Speed, layout shift and exact contrast are not measured.
 - Findings are AI-generated. Verify them before acting or sharing.
+- Conversion ideas are hypotheses, not predictions. The test duration estimate is rough and assumes one test at a time.
 
 ## Roadmap
 
@@ -106,7 +134,7 @@ The review sends screenshots, page text and links to the Claude API. Only audit 
 - [x] AI review
 - [x] HTML report
 - [x] Single audit command
-- [ ] CRO suggestions
+- [x] CRO suggestions
 - [ ] Agent loop
 - [ ] Testing and tuning
 - [ ] Web version

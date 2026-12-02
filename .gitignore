@@ -3,3 +3,4 @@ output/
 .env
 .DS_Store
 reports/
+.claude/

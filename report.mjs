@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
@@ -67,8 +68,8 @@ async function cropElement(view, box, pageWidth) {
   return `data:image/jpeg;base64,${jpeg.toString('base64')}`;
 }
 
-// Add a crop to each finding that points to an element from the matching capture
-async function addCrops(report) {
+// Add a crop to each item that points to an element from the matching capture
+async function addCrops(meta, items, rerun) {
   for (const view of ['desktop', 'mobile']) {
     let data;
     try {
@@ -76,11 +77,11 @@ async function addCrops(report) {
     } catch {
       continue;
     }
-    if (!report.captures || data.url !== report.url || data.capturedAt !== report.captures[view]) {
-      console.warn(`No ${view} crops: run review.mjs again after capturing`);
+    if (!meta.captures || data.url !== meta.url || data.capturedAt !== meta.captures[view]) {
+      console.warn(`No ${view} crops: run ${rerun} again after capturing`);
       continue;
     }
-    for (const f of report.findings) {
+    for (const f of items) {
       if (f.status === 'pass') continue;
       const element = data.elements.find((el) => el.id === f.element);
       if (!element) continue;
@@ -88,7 +89,7 @@ async function addCrops(report) {
         f.crop = await cropElement(view, element.box, data.pageWidth);
         f.cropView = view;
       } catch (error) {
-        console.warn(`Warning: no crop for check ${f.check}: ${error.message}`);
+        console.warn(`Warning: no crop for ${f.title ?? `check ${f.check}`}: ${error.message}`);
       }
     }
   }
@@ -98,7 +99,7 @@ const figure = (f) => {
   if (!f.crop) return '';
   const label = f.elementRole === 'context' ? 'Related area' : 'Highlighted area';
   return `<figure class="crop ${f.cropView}">
-      <img src="${f.crop}" alt="${label} on ${f.cropView} for check ${escapeHtml(f.check)}">
+      <img src="${f.crop}" alt="${label} on ${f.cropView}">
       <figcaption>${label} · ${f.cropView}</figcaption>
     </figure>`;
 };
@@ -117,11 +118,69 @@ const card = (f) => `
     <p>${escapeHtml(f.fix)}</p>
   </article>`;
 
+const ideaCard = (idea) => `
+  <article class="card idea">
+    <p class="meta"><span class="rank">#${idea.rank}</span>
+      ${escapeHtml(idea.category)} · ${escapeHtml(idea.view)} · Priority ${escapeHtml(idea.score)}</p>
+    <h3>${escapeHtml(idea.title)}</h3>
+    ${figure(idea)}
+    <h4>Problem</h4>
+    <p>${escapeHtml(idea.problem)}</p>
+    <h4>Hypothesis</h4>
+    <p>${escapeHtml(idea.hypothesis)}</p>
+    <h4>Change to test</h4>
+    <p>${escapeHtml(idea.change)}</p>
+    <h4>Metric</h4>
+    <p>${escapeHtml(idea.metric)}</p>
+    ${idea.needsInput
+    ? `<p class="needs"><strong>Needs from you:</strong> ${escapeHtml(idea.needsInput)}</p>` : ''}
+    <div class="scores">
+      <span class="chip">Impact <strong>${escapeHtml(idea.impact)}/5</strong></span>
+      <span class="chip">Confidence <strong>${escapeHtml(idea.confidence)}/5</strong></span>
+      <span class="chip">Effort <strong>${escapeHtml(idea.effort)}/5</strong></span>
+    </div>
+    ${idea.relatedChecks.length
+    ? `<p class="meta">Related checks: ${idea.relatedChecks.map(escapeHtml).join(', ')}</p>` : ''}
+  </article>`;
+
+const croSection = (cro) => {
+  if (!cro.ideas.length) return '';
+  const given = [['audience', 'Audience'], ['source', 'Traffic source']]
+    .filter(([key]) => cro.context?.[key])
+    .map(([key, label]) => `<li>${label}: ${escapeHtml(cro.context[key])}</li>`);
+  return `<section id="ideas"><h2>Conversion ideas (${cro.ideas.length})</h2>
+    <div class="card note">
+      <h4>Goal</h4>
+      <p>${escapeHtml(cro.goal)}</p>
+      ${given.length ? `<ul>${given.join('')}</ul>` : ''}
+      ${cro.assumptions.length
+    ? `<h4>Assumptions</h4><ul>${cro.assumptions.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>`
+    : ''}
+      <h4>Before you test</h4>
+      <p>${escapeHtml(cro.testing.text)}</p>
+      <p class="meta">These are hypotheses, not predictions. Priority = impact × confidence ÷ effort.</p>
+    </div>
+    ${cro.ideas.map(ideaCard).join('')}
+  </section>`;
+};
+
 async function main() {
   const report = JSON.parse(await readFile('output/findings.json', 'utf8'));
   const capture = JSON.parse(await readFile('output/desktop.json', 'utf8'));
 
-  await addCrops(report);
+  // Conversion ideas are optional, and only used if they match this review
+  let cro = null;
+  if (existsSync('output/cro.json')) {
+    cro = JSON.parse(await readFile('output/cro.json', 'utf8'));
+    if (cro.url !== report.url
+      || JSON.stringify(cro.captures) !== JSON.stringify(report.captures)) {
+      console.warn('Conversion ideas left out: they are from an earlier capture. Run cro.mjs again.');
+      cro = null;
+    }
+  }
+
+  await addCrops(report, report.findings, 'review.mjs');
+  if (cro) await addCrops(cro, cro.ideas, 'cro.mjs');
 
   const order = { high: 0, medium: 1, low: 2, none: 3 };
   const byStatus = (status) => report.findings
@@ -224,8 +283,16 @@ async function main() {
   button[aria-pressed="true"] { background: var(--primary); color: var(--primary-foreground); box-shadow: var(--shadow); }
   button:disabled { opacity: .5; cursor: default; }
   button:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+  .card.note { background: var(--muted); box-shadow: none; }
+  .note h4:first-child { margin-top: 0; }
+  ul { margin: 4px 0; padding-left: 20px; color: var(--muted-foreground); }
+  .rank { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 99px; background: var(--primary); color: var(--primary-foreground); font-weight: 500; }
+  .needs { margin-top: 12px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--warning) 30%, transparent); border-radius: var(--radius); background: color-mix(in oklab, var(--warning) 8%, transparent); }
+  .scores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .chip { padding: 2px 10px; border: 1px solid var(--border); border-radius: 99px; font-size: .75rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .chip strong { color: var(--foreground); font-weight: 500; }
   @media (max-width: 600px) { .shots { grid-template-columns: 1fr; } .stats { gap: 8px; } .stat { padding: 14px; } }
-  @media print { .filters { display: none !important; } #issues .card[hidden] { display: block !important; } .card, .stat { box-shadow: none; break-inside: avoid; } .badge, .stat::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+  @media print { .filters { display: none !important; } #issues .card[hidden] { display: block !important; } .card, .stat { box-shadow: none; break-inside: avoid; } .badge, .rank, .stat::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 </style>
 </head>
 <body>
@@ -238,6 +305,7 @@ async function main() {
   <p>${escapeHtml(report.summary)}</p>
   ${shots ? `<h2>Screenshots</h2><div class="shots">${shots}</div>` : ''}
   ${section('Issues to fix', issues, 'issues', filters)}
+  ${cro ? croSection(cro) : ''}
   ${section('To test manually', unclear)}
   ${section('Passed', passed)}
 </main>
