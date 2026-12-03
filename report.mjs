@@ -270,7 +270,7 @@ async function main() {
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-  section { scroll-margin-top: 16px; }
+  section { scroll-margin-top: 84px; }
   body { margin: 0; background: var(--background); color: var(--foreground); font: 14px/1.6 Geist, Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   main { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; overflow-wrap: anywhere; }
   h1, h2, h3 { letter-spacing: -0.025em; line-height: 1.3; }
@@ -316,7 +316,8 @@ async function main() {
   .lede { margin: -8px 0 16px; color: var(--muted-foreground); }
   #issues h2::before, #ideas h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 99px; background: var(--destructive); vertical-align: 1px; }
   #issues .card { border-left: 3px solid var(--tone); }
-  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+  .jump { position: sticky; top: 12px; z-index: 10; display: flex; gap: 8px; margin: 0 0 8px; padding: 8px; overflow-x: auto; border: 1px solid var(--border); border-radius: 99px; background: color-mix(in oklab, var(--background) 85%, transparent); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); scrollbar-width: none; }
+  .jump a { flex: none; }
   .jump a { padding: 4px 12px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted-foreground); text-decoration: none; font-weight: 500; }
   .jump a span { margin-left: 4px; color: var(--foreground); font-variant-numeric: tabular-nums; }
   .jump a:hover, .jump a:focus-visible { background: var(--muted); }
