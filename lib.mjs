@@ -1,4 +1,39 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+
+const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), 'skills', 'landing-audit');
+
+// Read a rule file from skills/landing-audit/
+export function loadSkillFile(name) {
+  try {
+    return readFileSync(join(SKILL_DIR, name), 'utf8').trim();
+  } catch {
+    throw new Error(`Missing skills/landing-audit/${name}`);
+  }
+}
+
+// Run a rule-file loader at startup and print a short message instead of a stack trace
+export function orExit(load) {
+  try {
+    return load();
+  } catch (error) {
+    console.error(`Error: ${error.message}`);
+    process.exit(1);
+  }
+}
+
+// checklist.md: lines like "1. Text". Anything else is ignored.
+export function loadChecklist() {
+  const items = loadSkillFile('checklist.md')
+    .split('\n')
+    .map((line) => line.match(/^\d+\.\s+(.+)$/)?.[1].trim())
+    .filter(Boolean);
+  if (!items.length) throw new Error('skills/landing-audit/checklist.md has no numbered checks');
+  return items;
+}
+
 
 // Resize a screenshot and cut tall ones into slices the model can read
 export async function toImages(path, width, maxSlices = 8) {

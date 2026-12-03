@@ -101,6 +101,19 @@ reports/<site-and-path>/<date_time>/output/
 9. Forms ask only for necessary information.
 10. The main content loads quickly and does not shift.
 
+## Rules as a skill
+
+The checklist and the instructions for both AI passes live in `skills/landing-audit/`, not in the code:
+
+| File | What it controls |
+| --- | --- |
+| `checklist.md` | The numbered checks (`N. text`, one per line). Edit to change what is reviewed. |
+| `review-rules.md` | How findings are written and what counts as evidence. |
+| `cro-rubric.md` | Instructions for the conversion ideas pass. |
+| `SKILL.md` | Describes the audit so Claude can follow it without the scripts. |
+
+Edit these files and run the audit again. A missing file stops the run with a clear error. The README checklist above is a copy, so update it if you change `checklist.md`.
+
 ## Running steps separately
 
 The scripts read and write `output/` in the current folder.
@@ -136,6 +149,6 @@ The review and the conversion ideas send screenshots, page text and links to the
 - [x] Single audit command
 - [x] CRO suggestions
 - [ ] Agent loop
-- [ ] Skills (checklist and CRO rubric as Markdown files, usable from Claude)
+- [x] Skills (checklist and CRO rubric as Markdown files, usable from Claude)
 - [ ] Testing and tuning
 - [ ] Web version
