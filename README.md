@@ -38,6 +38,19 @@ This captures the page, reviews it, suggests conversion ideas and builds the rep
 | `--headed` | Show the browser during capture, which can help maps render |
 | `--dry-run` | Capture and prepare the input without calling the API |
 | `--skip-cro` | Leave out the conversion ideas, which skips the second API call |
+| `--agent` | Clear cookie banners, popups and chat widgets before capturing (see below) |
+
+### Page preparation agent
+
+Popups and banners can cover the page in screenshots. With `--agent`, Claude opens the page on desktop and mobile first and clears what is in the way, using four tools: `click`, `hide`, `scroll` and `finish`.
+
+- It picks targets by ID from a list the code builds, so it never writes selectors.
+- It never submits forms, follows links to other pages or accepts terms. Unsafe clicks are refused and undone.
+- It prefers "reject" or close on cookie banners, and hides overlays that cannot be closed.
+- It stops after 10 steps. The token count is printed.
+- It saves `output/prep.json`. The capture repeats the same clicks, and the report lists what was done.
+
+It is one extra API call sequence per run, so it is off by default. Run it alone with `node agent.mjs https://example.com`, then `node capture.mjs https://example.com --prep`.
 
 ### Context for conversion ideas
 
@@ -75,6 +88,7 @@ reports/<site-and-path>/<date_time>/output/
 | `report.html` | Shareable single-file report |
 | `findings.json` | Review results |
 | `cro.json` | Conversion ideas with scores and test notes |
+| `prep.json` | What the page preparation agent did, with `--agent` |
 | `desktop.json`, `mobile.json` | Page content and element positions |
 | `*-fold.png` | First screen |
 | `*-full.png` | Full page |
@@ -110,6 +124,7 @@ The checklist and the instructions for both AI passes live in `skills/landing-au
 | `checklist.md` | The numbered checks (`N. text`, one per line). Edit to change what is reviewed. |
 | `review-rules.md` | How findings are written and what counts as evidence. |
 | `cro-rubric.md` | Instructions for the conversion ideas pass. |
+| `prep-rules.md` | Instructions for the page preparation agent. |
 | `SKILL.md` | Describes the audit so Claude can follow it without the scripts. |
 
 Edit these files and run the audit again. A missing file stops the run with a clear error. The README checklist above is a copy, so update it if you change `checklist.md`.
@@ -148,7 +163,7 @@ The review and the conversion ideas send screenshots, page text and links to the
 - [x] HTML report
 - [x] Single audit command
 - [x] CRO suggestions
-- [ ] Agent loop
+- [x] Agent loop (page preparation)
 - [x] Skills (checklist and CRO rubric as Markdown files, usable from Claude)
 - [ ] Testing and tuning
 - [ ] Web version

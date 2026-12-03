@@ -10,9 +10,10 @@ const address = args.find((a) => !a.startsWith('--'));
 const headed = args.includes('--headed');
 const dryRun = args.includes('--dry-run'); // capture and prepare only, no API call
 const skipCro = args.includes('--skip-cro'); // leave out the conversion ideas
+const useAgent = args.includes('--agent'); // clear popups and banners before capturing
 
 // Optional business context for the conversion ideas
-const { context, errors } = parseContext(args, ['headed', 'dry-run', 'skip-cro']);
+const { context, errors } = parseContext(args, ['headed', 'dry-run', 'skip-cro', 'agent']);
 const contextArgs = Object.entries(context).map(([key, value]) => `--${key}=${value}`);
 
 function fail(message) {
@@ -24,7 +25,7 @@ let url;
 try {
   url = new URL(address);
 } catch {
-  fail('Usage: node audit.mjs https://example.com [--headed] [--dry-run] [--skip-cro] '
+  fail('Usage: node audit.mjs https://example.com [--headed] [--dry-run] [--skip-cro] [--agent] '
     + `[${CONTEXT_USAGE}]`);
 }
 if (errors.length) fail(errors.join('. '));
@@ -61,22 +62,28 @@ function run(step, script, scriptArgs = []) {
   }
 }
 
-const steps = skipCro ? 3 : 4;
-run(`1/${steps} Capture`, 'capture.mjs', [url.href, ...(headed ? ['--headed'] : [])]);
+// The agent needs the API too, so a dry run captures without it
+if (useAgent && dryRun) console.log('Dry run: skipping --agent, it needs the API.');
+const agent = useAgent && !dryRun;
+const steps = (skipCro ? 3 : 4) + (agent ? 1 : 0);
+let step = 1;
+if (agent) run(`${step++}/${steps} Prepare page`, 'agent.mjs', [url.href, ...(headed ? ['--headed'] : [])]);
+run(`${step++}/${steps} Capture`, 'capture.mjs', [
+  url.href, ...(headed ? ['--headed'] : []), ...(agent ? ['--prep'] : []),
+]);
 
 const missing = ['desktop', 'mobile']
   .filter((view) => !existsSync(join(runFolder, 'output', `${view}.json`)));
 if (missing.length) fail(`The page could not be captured on ${missing.join(' and ')}.`);
 
-run(`2/${steps} Review`, 'review.mjs', dryRun ? ['--dry-run'] : []);
+run(`${step++}/${steps} Review`, 'review.mjs', dryRun ? ['--dry-run'] : []);
 if (dryRun) {
   console.log(`\nDry run finished. Captures are in ${relative(root, runFolder)}`);
   process.exit(0);
 }
 
-let next = 3;
-if (!skipCro) run(`${next++}/${steps} Conversion ideas`, 'cro.mjs', contextArgs);
-run(`${next}/${steps} Report`, 'report.mjs');
+if (!skipCro) run(`${step++}/${steps} Conversion ideas`, 'cro.mjs', contextArgs);
+run(`${step}/${steps} Report`, 'report.mjs');
 
 const report = join(runFolder, 'output', 'report.html');
 console.log(`\nDone: ${relative(root, report)}`);

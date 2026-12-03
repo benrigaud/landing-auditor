@@ -1,4 +1,4 @@
-import { chromium, devices } from 'playwright';
+import { applyPrep, launchBrowser, loadPrep, newViewContext, VIEWS } from './browser.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const url = process.argv[2];
@@ -6,12 +6,6 @@ if (!url) {
   console.error('Usage: node capture.mjs https://example.com');
   process.exit(1);
 }
-
-const views = {
-  desktop: { viewport: { width: 1440, height: 900 } },
-  // 2x keeps long mobile screenshots under Chrome's height limit
-  mobile: { ...devices['iPhone 13'], deviceScaleFactor: 2 },
-};
 
 // Scroll in small steps, bring each image into view, and wait for it to load
 async function loadLazyContent(page) {
@@ -132,9 +126,13 @@ const headless = !process.argv.includes('--headed');
 
 status('Starting browser');
 
-// Installed Google Chrome plays more video formats (such as H.264) than bundled Chromium
-const browser = await chromium.launch({ channel: 'chrome', headless })
-  .catch(() => chromium.launch({ headless }));
+const browser = await launchBrowser(headless);
+
+// With --prep, repeat the clicks and hides that agent.mjs found for this page
+const prep = process.argv.includes('--prep') ? await loadPrep(url) : null;
+if (process.argv.includes('--prep') && !prep) {
+  warn('No page preparation found for this address, capturing the page as it is');
+}
 
 // Wait until visible videos are playing, or give up after 15 seconds
 async function waitForVideos(page) {
@@ -147,12 +145,8 @@ async function waitForVideos(page) {
 }
 
 try {
-  for (const [name, options] of Object.entries(views)) {
-    const context = await browser.newContext({
-      ...options,
-      defaultBrowserType: undefined,
-      reducedMotion: 'reduce', // many sites then show content without scroll animations
-    });
+  for (const name of Object.keys(VIEWS)) {
+    const context = await newViewContext(browser, name);
     const page = await context.newPage();
     // Remember whether the latest page response was a Cloudflare challenge
     let challenged = false;
@@ -170,6 +164,11 @@ try {
       warn(`Skipped ${name}: blocked by a security check, so it can't be audited`);
       await context.close();
       continue;
+    }
+
+    if (prep) {
+      status(`${name}: clearing popups and banners`);
+      await applyPrep(page, name, prep, warn);
     }
 
     status(`${name}: waiting for videos`);

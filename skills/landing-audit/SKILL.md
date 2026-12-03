@@ -30,6 +30,7 @@ Use screenshots or page text the user provides. Never claim to have seen what yo
 - `checklist.md`: the numbered checks. One per line, `N. text`. Add or reword lines to change what is reviewed.
 - `review-rules.md`: how findings are written and what counts as evidence.
 - `cro-rubric.md`: the full instructions for the conversion pass.
+- `prep-rules.md`: what the page preparation agent may click or hide before capture.
 
 ## Limits
 

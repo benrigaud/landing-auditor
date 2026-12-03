@@ -180,6 +180,13 @@ async function main() {
     }
   }
 
+  // Notes from agent.mjs, if it prepared this page before capture
+  let prepNotes = [];
+  if (existsSync('output/prep.json')) {
+    const prep = JSON.parse(await readFile('output/prep.json', 'utf8'));
+    if (prep.url === report.url && Array.isArray(prep.notes)) prepNotes = prep.notes;
+  }
+
   await addCrops(report, report.findings, 'review.mjs');
   if (cro) await addCrops(cro, cro.ideas, 'cro.mjs');
 
@@ -342,6 +349,7 @@ async function main() {
   <h1>Landing page audit</h1>
   <p>${escapeHtml(report.url)}</p>
   <p class="meta">Reviewed ${escapeHtml(date)} · AI-assisted review, verify before acting</p>
+  ${prepNotes.length ? `<p class="meta">Page prepared before capture: ${prepNotes.map(escapeHtml).join(' · ')}</p>` : ''}
   <div class="stats">${stats}</div>
   ${nav}
   <h2>Summary</h2>
