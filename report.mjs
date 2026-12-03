@@ -316,7 +316,7 @@ async function main() {
   .lede { margin: -8px 0 16px; color: var(--muted-foreground); }
   #issues h2::before, #ideas h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 99px; background: var(--destructive); vertical-align: 1px; }
   #issues .card { border-left: 3px solid var(--tone); }
-  .jump { position: sticky; top: 12px; z-index: 10; display: flex; gap: 8px; margin: 0 0 8px; padding: 8px; overflow-x: auto; border: 1px solid var(--border); border-radius: 99px; background: color-mix(in oklab, var(--background) 85%, transparent); box-shadow: var(--shadow); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); scrollbar-width: none; }
+  .jump { position: sticky; top: 12px; z-index: 10; display: flex; gap: 8px; margin: 0 0 8px; padding: 8px; overflow-x: auto; border: 1px solid var(--border); border-radius: 99px; background: color-mix(in oklab, var(--background) 85%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); scrollbar-width: none; }
   .jump a { flex: none; }
   .jump a { padding: 4px 12px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted-foreground); text-decoration: none; font-weight: 500; }
   .jump a span { margin-left: 4px; color: var(--foreground); font-variant-numeric: tabular-nums; }
