@@ -136,5 +136,6 @@ The review and the conversion ideas send screenshots, page text and links to the
 - [x] Single audit command
 - [x] CRO suggestions
 - [ ] Agent loop
+- [ ] Skills (checklist and CRO rubric as Markdown files, usable from Claude)
 - [ ] Testing and tuning
 - [ ] Web version
