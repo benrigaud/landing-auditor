@@ -234,7 +234,7 @@ async function main() {
   ].filter(Boolean);
   const nav = navItems.length > 1
     ? `<nav class="jump" aria-label="Report sections">${navItems.map(([id, label, n]) =>
-      `<a href="#${id}"${id === 'ideas' ? ' class="to-ideas"' : ''}>${label} <span>${n}</span></a>`).join('')}</nav>`
+      `<a href="#${id}">${label} <span>${n}</span></a>`).join('')}</nav>`
     : '';
   const next = cro?.ideas.length
     ? `<a class="next" href="#ideas"><span><strong>${cro.ideas.length} conversion ideas</strong> follow, ranked by priority.</span><span aria-hidden="true">↓</span></a>`
@@ -321,7 +321,9 @@ async function main() {
   .jump a { padding: 4px 12px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted-foreground); text-decoration: none; font-weight: 500; }
   .jump a span { margin-left: 4px; color: var(--foreground); font-variant-numeric: tabular-nums; }
   .jump a:hover, .jump a:focus-visible { background: var(--muted); }
-  .jump a.to-ideas { border-color: color-mix(in oklab, var(--accent) 35%, transparent); background: color-mix(in oklab, var(--accent) 8%, transparent); color: var(--accent); }
+  .jump a[aria-current]:hover, .jump a[aria-current]:focus-visible { background: var(--primary); }
+  .jump a[aria-current] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); }
+  .jump a[aria-current] span { color: inherit; }
   .next { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; padding: 14px 20px; border: 1px dashed color-mix(in oklab, var(--accent) 50%, transparent); border-radius: calc(var(--radius) + 4px); background: color-mix(in oklab, var(--accent) 6%, transparent); color: var(--accent); text-decoration: none; }
   .next:hover, .next:focus-visible { background: color-mix(in oklab, var(--accent) 12%, transparent); }
   #ideas { margin-top: 56px; padding: 8px 24px 8px; border: 1px solid color-mix(in oklab, var(--accent) 25%, transparent); border-radius: calc(var(--radius) + 8px); background: color-mix(in oklab, var(--accent) 4%, var(--background)); }
@@ -366,6 +368,35 @@ async function main() {
         card.hidden = level !== 'all' && card.dataset.severity !== level;
       }
     });
+  }
+
+  // Mark the nav item for the section being read
+  const nav = document.querySelector('.jump');
+  if (nav) {
+    const links = [...nav.querySelectorAll('a')];
+    const targets = links.map((a) => document.querySelector(a.getAttribute('href')));
+    let active = -1;
+    const update = () => {
+      let current = -1;
+      targets.forEach((target, i) => {
+        if (target && target.getBoundingClientRect().top <= 100) current = i;
+      });
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
+        current = links.length - 1;
+      }
+      if (current === active) return;
+      active = current;
+      links.forEach((a, i) => (i === current
+        ? a.setAttribute('aria-current', 'true')
+        : a.removeAttribute('aria-current')));
+      if (current >= 0) {
+        const a = links[current];
+        nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' });
+      }
+    };
+    addEventListener('scroll', update, { passive: true });
+    addEventListener('resize', update);
+    update();
   }
 </script>
 </body>
