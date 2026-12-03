@@ -149,6 +149,7 @@ const croSection = (cro) => {
     .filter(([key]) => cro.context?.[key])
     .map(([key, label]) => `<li>${label}: ${escapeHtml(cro.context[key])}</li>`);
   return `<section id="ideas"><h2>Conversion ideas (${cro.ideas.length})</h2>
+    <p class="lede">Experiments to test, ranked by priority. These are opportunities, not defects.</p>
     <div class="card note">
       <h4>Goal</h4>
       <p>${escapeHtml(cro.goal)}</p>
@@ -220,9 +221,24 @@ async function main() {
     }).join('')}
   </div>`;
 
-  const section = (title, items, id = '', controls = '') => (items.length
-    ? `<section id="${id}"><h2>${title} (${items.length})</h2>${controls}${items.map(card).join('')}</section>`
+  const section = (title, items, id = '', controls = '', lede = '', after = '') => (items.length
+    ? `<section id="${id}"><h2>${title} (${items.length})</h2>${lede ? `<p class="lede">${lede}</p>` : ''}${controls}${items.map(card).join('')}${after}</section>`
     : '');
+
+  // Jump links at the top, and a pointer at the end of the issues
+  const navItems = [
+    issues.length && ['issues', 'Issues to fix', issues.length],
+    cro?.ideas.length && ['ideas', 'Conversion ideas', cro.ideas.length],
+    unclear.length && ['manual', 'To test manually', unclear.length],
+    passed.length && ['passed', 'Passed', passed.length],
+  ].filter(Boolean);
+  const nav = navItems.length > 1
+    ? `<nav class="jump" aria-label="Report sections">${navItems.map(([id, label, n]) =>
+      `<a href="#${id}"${id === 'ideas' ? ' class="to-ideas"' : ''}>${label} <span>${n}</span></a>`).join('')}</nav>`
+    : '';
+  const next = cro?.ideas.length
+    ? `<a class="next" href="#ideas"><span><strong>${cro.ideas.length} conversion ideas</strong> follow, ranked by priority.</span><span aria-hidden="true">↓</span></a>`
+    : '';
 
   const date = new Date(report.reviewedAt).toLocaleDateString('en-US', { dateStyle: 'long' });
 
@@ -247,10 +263,14 @@ async function main() {
     --destructive: oklch(0.577 0.245 27.325);
     --warning: oklch(0.555 0.163 48.998);
     --info: oklch(0.488 0.243 264.376);
+    --accent: oklch(0.527 0.154 150.069);
     --radius: 0.625rem;
     --shadow: 0 1px 3px rgb(0 0 0 / .08), 0 1px 2px -1px rgb(0 0 0 / .08);
   }
   * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  section { scroll-margin-top: 16px; }
   body { margin: 0; background: var(--background); color: var(--foreground); font: 14px/1.6 Geist, Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
   main { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; overflow-wrap: anywhere; }
   h1, h2, h3 { letter-spacing: -0.025em; line-height: 1.3; }
@@ -293,9 +313,25 @@ async function main() {
   .credit { margin: 48px 0 0; font-size: .75rem; text-align: center; color: var(--muted-foreground); opacity: .7; }
   .credit a { color: inherit; text-decoration: none; }
   .credit a:hover, .credit a:focus-visible { text-decoration: underline; }
+  .lede { margin: -8px 0 16px; color: var(--muted-foreground); }
+  #issues h2::before, #ideas h2::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 99px; background: var(--destructive); vertical-align: 1px; }
+  #issues .card { border-left: 3px solid var(--tone); }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+  .jump a { padding: 4px 12px; border: 1px solid var(--border); border-radius: 99px; color: var(--muted-foreground); text-decoration: none; font-weight: 500; }
+  .jump a span { margin-left: 4px; color: var(--foreground); font-variant-numeric: tabular-nums; }
+  .jump a:hover, .jump a:focus-visible { background: var(--muted); }
+  .jump a.to-ideas { border-color: color-mix(in oklab, var(--accent) 35%, transparent); background: color-mix(in oklab, var(--accent) 8%, transparent); color: var(--accent); }
+  .next { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; padding: 14px 20px; border: 1px dashed color-mix(in oklab, var(--accent) 50%, transparent); border-radius: calc(var(--radius) + 4px); background: color-mix(in oklab, var(--accent) 6%, transparent); color: var(--accent); text-decoration: none; }
+  .next:hover, .next:focus-visible { background: color-mix(in oklab, var(--accent) 12%, transparent); }
+  #ideas { margin-top: 56px; padding: 8px 24px 8px; border: 1px solid color-mix(in oklab, var(--accent) 25%, transparent); border-radius: calc(var(--radius) + 8px); background: color-mix(in oklab, var(--accent) 4%, var(--background)); }
+  #ideas h2 { margin-top: 24px; color: var(--accent); }
+  #ideas h2::before { background: var(--accent); }
+  #ideas .card { border-color: color-mix(in oklab, var(--accent) 20%, var(--border)); }
+  #ideas .card.note { background: var(--background); }
+  .rank { background: var(--accent); }
   .chip strong { color: var(--foreground); font-weight: 500; }
   @media (max-width: 600px) { .shots { grid-template-columns: 1fr; } .stats { gap: 8px; } .stat { padding: 14px; } }
-  @media print { .filters { display: none !important; } #issues .card[hidden] { display: block !important; } .card, .stat { box-shadow: none; break-inside: avoid; } .badge, .rank, .stat::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+  @media print { .filters, .jump, .next { display: none !important; } #issues .card[hidden] { display: block !important; } .card, .stat { box-shadow: none; break-inside: avoid; } .badge, .rank, .stat::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 </style>
 </head>
 <body>
@@ -304,13 +340,14 @@ async function main() {
   <p>${escapeHtml(report.url)}</p>
   <p class="meta">Reviewed ${escapeHtml(date)} · AI-assisted review, verify before acting</p>
   <div class="stats">${stats}</div>
+  ${nav}
   <h2>Summary</h2>
   <p>${escapeHtml(report.summary)}</p>
   ${shots ? `<h2>Screenshots</h2><div class="shots">${shots}</div>` : ''}
-  ${section('Issues to fix', issues, 'issues', filters)}
+  ${section('Issues to fix', issues, 'issues', filters, 'Problems found by the review, most severe first.', next)}
   ${cro ? croSection(cro) : ''}
-  ${section('To test manually', unclear)}
-  ${section('Passed', passed)}
+  ${section('To test manually', unclear, 'manual')}
+  ${section('Passed', passed, 'passed')}
   <p class="credit">Built by <a href="https://github.com/benrigaud" target="_blank" rel="noopener">Ben</a></p>
 </main>
 <script>
