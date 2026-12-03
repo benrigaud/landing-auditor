@@ -290,6 +290,9 @@ async function main() {
   .needs { margin-top: 12px; padding: 10px 12px; border: 1px solid color-mix(in oklab, var(--warning) 30%, transparent); border-radius: var(--radius); background: color-mix(in oklab, var(--warning) 8%, transparent); }
   .scores { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .chip { padding: 2px 10px; border: 1px solid var(--border); border-radius: 99px; font-size: .75rem; color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+  .credit { margin: 48px 0 0; font-size: .75rem; text-align: center; color: var(--muted-foreground); opacity: .7; }
+  .credit a { color: inherit; text-decoration: none; }
+  .credit a:hover, .credit a:focus-visible { text-decoration: underline; }
   .chip strong { color: var(--foreground); font-weight: 500; }
   @media (max-width: 600px) { .shots { grid-template-columns: 1fr; } .stats { gap: 8px; } .stat { padding: 14px; } }
   @media print { .filters { display: none !important; } #issues .card[hidden] { display: block !important; } .card, .stat { box-shadow: none; break-inside: avoid; } .badge, .rank, .stat::before { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
@@ -308,6 +311,7 @@ async function main() {
   ${cro ? croSection(cro) : ''}
   ${section('To test manually', unclear)}
   ${section('Passed', passed)}
+  <p class="credit">Built by <a href="https://github.com/benrigaud" target="_blank" rel="noopener">Ben</a></p>
 </main>
 <script>
   const filters = document.querySelector('.filters');
