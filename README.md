@@ -129,6 +129,36 @@ The checklist and the instructions for both AI passes live in `skills/landing-au
 
 Edit these files and run the audit again. A missing file stops the run with a clear error. The README checklist above is a copy, so update it if you change `checklist.md`.
 
+## Testing and tuning
+
+`eval.mjs` checks how well the audit works, so you can change the rules and see whether results improve.
+
+```bash
+node eval.mjs score                      # check every saved run in reports/
+node eval.mjs run --label=baseline       # audit every page in eval/sites.txt and save the scores
+node eval.mjs compare baseline tuned     # show what changed between two labeled runs
+```
+
+`run` accepts the same options as `audit.mjs`, such as `--agent`, `--skip-cro` and `--goal=...`.
+
+What it checks:
+
+- **Coverage:** both views captured, all 10 checks answered, 5 to 8 conversion ideas.
+- **Balance:** a review where almost everything is an issue, or nothing is, or too much is "unclear".
+- **Evidence:** share of issues and ideas that point to an element in the screenshot.
+- **Rule breaks:** percentage lifts, fake urgency, and ideas that need real testimonials or logos without a "Needs from you" note.
+- **Consistency:** when a page has several runs, how many checks get the same result every time, and which ones change.
+- **Cost:** tokens per run.
+
+The flags are warnings, not verdicts. They find runs worth opening in the report.
+
+Tuning loop:
+
+1. Put 4 to 6 pages you know well in `eval/sites.txt`. Mix simple, long, form and popup pages.
+2. Run `node eval.mjs run --label=baseline`.
+3. Change one thing in `skills/landing-audit/`, such as how a check is judged.
+4. Run again with a new label, then `compare`. Keep the change only if flags drop and the report still reads right.
+
 ## Running steps separately
 
 The scripts read and write `output/` in the current folder.
@@ -165,5 +195,5 @@ The review and the conversion ideas send screenshots, page text and links to the
 - [x] CRO suggestions
 - [x] Agent loop (page preparation)
 - [x] Skills (checklist and CRO rubric as Markdown files, usable from Claude)
-- [ ] Testing and tuning
+- [x] Testing and tuning (evaluation script; tuning is ongoing)
 - [ ] Web version

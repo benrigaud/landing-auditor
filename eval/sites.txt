@@ -1,0 +1,4 @@
+# One address per line. Lines starting with # are ignored.
+# Use pages you know well, so you can judge whether the audit is right.
+# Mix types: a simple page, a long page, one with a form, one with popups.
+https://benrigaud.com

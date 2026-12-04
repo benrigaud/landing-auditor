@@ -145,6 +145,7 @@ async function main() {
 
   await writeFile('output/findings.json', JSON.stringify({
     url, model: MODEL, reviewedAt: new Date().toISOString(), captures,
+    usage: { input: input_tokens, output: output_tokens },
     summary: review.summary, findings,
   }, null, 2));
 

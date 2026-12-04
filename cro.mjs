@@ -157,6 +157,7 @@ async function main() {
     model: MODEL,
     createdAt: new Date().toISOString(),
     captures,
+    usage: { input: input_tokens, output: output_tokens },
     context,
     goal: cro.goal,
     assumptions: cro.assumptions,
