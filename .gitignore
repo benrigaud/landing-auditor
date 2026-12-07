@@ -4,3 +4,4 @@ output/
 .DS_Store
 reports/
 .claude/
+app.log

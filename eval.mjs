@@ -103,7 +103,7 @@ export function scoreRun(folder) {
   return metrics;
 }
 
-function listRuns() {
+export function listRuns() {
   const base = join(root, 'reports');
   if (!existsSync(base)) return [];
   return readdirSync(base).sort().flatMap((site) => {

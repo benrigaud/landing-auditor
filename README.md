@@ -25,6 +25,18 @@ ANTHROPIC_API_KEY=your-key-here
 
 Set a spending limit in the Claude Console. Never commit `.env`.
 
+## Use without the terminal
+
+Double-click **Landing Auditor.app** in the project folder (macOS). It starts a small local server and opens the tool in your browser. Fill in the page address, press **Run audit**, and watch the progress. The report opens with one click, and past audits are listed on the same page.
+
+- First time: paste your API key into the page. It is saved in `.env`, like the manual setup.
+- If macOS says the app can't be opened, right-click it and choose **Open** once.
+- Keep the app inside the project folder. To start it from the Dock, drag the app there.
+- Everything runs on your computer, and only this computer can reach the page.
+- Press **Quit app** at the bottom of the page to stop the server. Problems are logged in `app.log`.
+
+Without the app, start the same page with `node app.mjs`.
+
 ## Usage
 
 ```bash
@@ -194,6 +206,7 @@ The review and the conversion ideas send screenshots, page text and links to the
 - [x] Single audit command
 - [x] CRO suggestions
 - [x] Agent loop (page preparation)
+- [x] Local app (no terminal)
 - [x] Skills (checklist and CRO rubric as Markdown files, usable from Claude)
 - [x] Testing and tuning (evaluation script; tuning is ongoing)
 - [ ] Web version

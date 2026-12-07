@@ -87,4 +87,5 @@ run(`${step}/${steps} Report`, 'report.mjs');
 
 const report = join(runFolder, 'output', 'report.html');
 console.log(`\nDone: ${relative(root, report)}`);
-if (process.platform === 'darwin') spawnSync('open', [report]);
+// The local app sets AUDITOR_NO_OPEN and shows the report itself
+if (process.platform === 'darwin' && !process.env.AUDITOR_NO_OPEN) spawnSync('open', [report]);

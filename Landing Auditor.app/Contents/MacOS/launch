@@ -1,0 +1,25 @@
+#!/bin/bash
+# Starts the local app if it is not running, then opens it in the browser.
+PORT=4173
+HERE="$(cd "$(dirname "$0")/../../.." 2>/dev/null && pwd)"
+if [ -f "$HERE/app.mjs" ]; then DIR="$HERE"; else DIR="$HOME/Developer/landing-auditor"; fi
+
+fail() {
+  osascript -e "display dialog \"$1\" buttons {\"OK\"} default button \"OK\" with icon caution with title \"Landing Auditor\"" >/dev/null 2>&1
+  exit 1
+}
+
+[ -f "$DIR/app.mjs" ] || fail "Could not find the landing-auditor folder. Keep this app inside it."
+NODE="$(/bin/zsh -lc 'command -v node' 2>/dev/null | tail -1)"
+[ -x "$NODE" ] || fail "Node.js was not found. Install it from nodejs.org, then open this app again."
+
+if ! curl -fs "http://127.0.0.1:$PORT/api/ping" >/dev/null 2>&1; then
+  cd "$DIR" || exit 1
+  AUDITOR_NO_OPEN=1 nohup "$NODE" app.mjs >> "$DIR/app.log" 2>&1 &
+  disown
+  for _ in $(seq 1 40); do
+    curl -fs "http://127.0.0.1:$PORT/api/ping" >/dev/null 2>&1 && break
+    sleep 0.25
+  done
+fi
+open "http://localhost:$PORT"
